@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cabine de fotos Connect</title>
+<meta name="claude:search" content="Cabine de fotos do Connect Sorocaba. A pessoa abre a câmera ou usa fotos próprias, escolhe entre 16 efeitos, 13 modelos de tirinha e três acabamentos, e salva a tirinha ou uma imagem para Stories com fundo personalizado. Também chamada de photobooth ou photo strip.">
+<meta name="description" content="Tire quatro fotos, escolha o efeito e a tirinha e salve para o seu Stories.">
+<meta name="theme-color" content="#f8f8f7">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./proposta.css">
+</head>
+<body>
+<header><h1>Cabine de fotos</h1></header>
+<main>
+<section id="camera">
+  <div class="cabine">
+    <div class="topo"><b id="conta" aria-hidden="true"></b><i class="olha" data-desenho="olha"></i></div>
+    <div class="visor" data-traco="moldura"><canvas id="espelho" width="600" height="750" role="img" aria-label="Espelho da cabine com o efeito escolhido"></canvas><span id="flash" aria-hidden="true"></span></div>
+    <div class="fita" id="fita" role="group" aria-label="Efeitos da câmera"></div>
+    <div class="mando"><button type="button" class="link" id="virar">virar a câmera</button><button type="button" class="disparo" id="disparo" data-traco="disparo" aria-label="Tirar quatro fotos"></button><ol id="poses" aria-hidden="true"><li data-traco="solta"></li><li data-traco="solta"></li><li data-traco="solta"></li><li data-traco="solta"></li></ol></div>
+    <p id="recado" role="status">Vídeo de exemplo</p>
+    <div class="botoes"><button type="button" class="btn" data-traco="cheia" id="ligar">ligar minha câmera</button><button type="button" class="btn" data-traco="caixa" id="minhas">usar fotos minhas</button><input type="file" id="arquivos" accept="image/*" multiple hidden></div>
+  </div>
+</section>
+
+<section id="efeitos">
+  <h2>Efeitos</h2>
+  <div class="especiais">
+    <figure><button type="button" data-ver="love" data-love="carta" aria-label="Ver Love no espelho"><canvas data-mural="carta" width="600" height="750"></canvas></button><figcaption><b>Love</b></figcaption></figure>
+    <figure><button type="button" data-ver="love" data-love="veludo" aria-label="Ver Love Veludo no espelho"><canvas data-mural="veludo" width="600" height="750"></canvas></button><figcaption><b>Love Veludo</b></figcaption></figure>
+    <figure><button type="button" data-ver="love" data-love="renda" aria-label="Ver Love Renda no espelho"><canvas data-mural="renda" width="600" height="750"></canvas></button><figcaption><b>Love Renda</b></figcaption></figure>
+    <figure><button type="button" data-ver="xoxo" aria-label="Ver XOXO no espelho"><canvas data-vivo="xoxo" data-cena="dupla" width="480" height="600"></canvas></button><figcaption><b>XOXO</b></figcaption></figure>
+  </div>
+  <div class="grade" id="grade"></div>
+</section>
+
+<section id="tirinhas">
+  <h2>Tirinhas</h2>
+  <div class="chips" id="combina" role="group" aria-label="Efeito nas fotos"></div>
+  <div class="varal" id="varal" tabindex="0" role="group" aria-label="Modelos de tirinha"></div>
+  <div class="chips" id="cores" role="group" aria-label="Cor da tirinha"></div>
+</section>
+
+<section id="acabamento">
+  <h2>Acabamento</h2>
+  <div class="tres" id="papeis"></div>
+</section>
+
+<section id="resultado">
+  <h2>Resultado</h2>
+  <div class="vias" role="img" aria-label="A tirinha em duas cópias"><canvas class="via"></canvas><canvas class="via"></canvas></div>
+  <div class="tira"><img id="guardaTira" alt="Tirinha pronta para salvar" hidden><button type="button" class="btn" data-traco="cheia" id="baixar">baixar a tirinha</button><p id="avisaTira" role="status"></p></div>
+</section>
+
+<section id="historia">
+  <h2>Stories</h2>
+  <div class="leva">
+    <div class="previa"><canvas id="stories" width="540" height="960" role="img" aria-label="Imagem para Stories com o fundo escolhido"></canvas><img id="guarda" alt="Imagem pronta para salvar" hidden></div>
+    <div class="ajustes">
+      <h3>Fundo</h3><div class="fundos" id="fundos" role="group" aria-label="Fundo do Stories"></div>
+      <h3>Fotos</h3><div class="chips" id="arruma" role="group" aria-label="Arrumação das fotos"></div>
+      <h3>Enfeite</h3><div class="chips" id="enfeites" role="group" aria-label="Enfeite"></div>
+      <button type="button" class="btn" data-traco="cheia" id="salvar">salvar para o Stories</button><p id="avisa" role="status"></p>
+    </div>
+  </div>
+</section>
+</main>
+<script type="module" src="./proposta.js"></script>
+</body>
+</html>
