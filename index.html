@@ -40,13 +40,13 @@
 
 <section id="tirinhas" aria-label="Tirinhas" hidden>
   <div class="varal" id="varal" tabindex="0" role="group" aria-label="Modelos de tirinha"></div>
-  <div class="chips" id="cores" role="group" aria-label="Cor da tirinha"></div>
+  <div class="chips cores" role="group" aria-label="Cor da tirinha"></div>
 </section>
 
 <section id="resultado" aria-label="Sua tirinha" hidden>
   <div class="chips" id="papeis" role="group" aria-label="Acabamento do papel"></div>
   <div class="vias" role="img" aria-label="A tirinha em duas cópias"><canvas class="via"></canvas><canvas class="via"></canvas></div>
-  <div class="tira"><img id="guardaTira" alt="Tirinha pronta para salvar" hidden><button type="button" class="btn" data-traco="cheia" id="baixar">baixar a tirinha</button><p id="avisaTira" role="status"></p></div>
+  <div class="tira"><img id="guardaTira" alt="Tirinha pronta para salvar" hidden><button type="button" class="btn" data-traco="caixa" id="baixar">baixar a tirinha</button><p id="avisaTira" role="status"></p></div>
 </section>
 
 <section id="historia" aria-label="Stories" hidden>
@@ -55,12 +55,13 @@
     <div class="ajustes">
       <h3>Fundo</h3><div class="fundos" id="fundos" role="group" aria-label="Fundo do Stories"></div>
       <h3>Fotos</h3><div class="chips" id="arruma" role="group" aria-label="Arrumação das fotos"></div>
+      <div id="modelo"><h3>Tirinha</h3><div class="fundos" id="modelos" role="group" aria-label="Modelo da tirinha"></div><div class="chips cores" role="group" aria-label="Cor da tirinha"></div></div>
       <h3>Enfeite</h3><div class="chips" id="enfeites" role="group" aria-label="Enfeite"></div>
     </div>
   </div>
 </section>
 </main>
-<div id="rodape" hidden><button type="button" class="btn" data-traco="cheia" id="segue">seguir</button></div>
+<div id="rodape" hidden><button type="button" class="link" id="outra" hidden>fazer tirinha</button><button type="button" class="btn" data-traco="cheia" id="segue">seguir</button></div>
 <script type="module" src="./proposta.js"></script>
 </body>
 </html>
