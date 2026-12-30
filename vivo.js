@@ -33,7 +33,7 @@ const GL = (() => { let g; return () => { if (g !== undefined) return g; g = nul
   g = { el, x, u, tex }; } catch (e) { console.warn('sem placa de vídeo:', e.message); g = null; } return g; }; })();
 export const temPlaca = () => !!GL();
 
-const [mesa, cm] = tela(8, 8), [bruma, cb] = tela(8, 8), [folha, cf] = tela(8, 8); // reaproveitadas a cada quadro
+const [mesa, cm] = tela(8, 8), [bruma, cb] = tela(8, 8); // reaproveitadas a cada quadro
 const ajusta = (el, w, h) => { if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } };
 /** Recorta a fonte para w x h sem deformar. corte = pedaço da imagem [x, y, w, h] em fração, para folhas com vários quadros. */
 function encaixa(c, img, corte, w, h, foco, espelho) {
@@ -44,7 +44,7 @@ function carrega(f, w, h, foco) {
   const g = GL(); ajusta(mesa, w, h); encaixa(cm, f.img, f.corte, w, h, foco, f.espelho); if (!g) return;
   ajusta(bruma, 64, 80); cb.imageSmoothingQuality = 'high'; cb.drawImage(mesa, 0, 0, 64, 80); for (const [a, b, d, e] of [[64, 80, 32, 40], [32, 40, 16, 20], [16, 20, 9, 11], [9, 11, 18, 22], [18, 22, 64, 80]]) cb.drawImage(bruma, 0, 0, a, b, 0, 0, d, e);
   const { x } = g, sobe = (i, el) => { x.activeTexture(x.TEXTURE0 + i); x.texImage2D(x.TEXTURE_2D, 0, x.RGBA, x.RGBA, x.UNSIGNED_BYTE, el); };
-  sobe(0, mesa); sobe(1, bruma); if (f.mascara) { const a = Math.min(256, w), b = Math.round(a * h / w); ajusta(folha, a, b); encaixa(cf, f.mascara, f.corte, a, b, foco, f.espelho); }
+  sobe(0, mesa); sobe(1, bruma);
 }
 const ZERO = [0, 0, 0, 0];
 function banha(c, f, w, h, e, t) {
@@ -81,11 +81,12 @@ const beijo = i => uma(`beijo${i}`, () => { // marca de lábios: pigmento falhad
 });
 const coracaoBatom = () => uma('cbatom', () => { const [el, c] = tela(300, 340); c.scale(2.5, 2.9); risca(c, [[58, 34], [46, 11], [24, 12], [14, 36], [30, 72], [56, 104]], 8, 5); risca(c, [[57, 36], [74, 8], [100, 14], [103, 42], [84, 74], [52, 106]], 8, 9); return el; });
 /** O canto do espelho com menos gente. Fica fixo até o efeito ser escolhido de novo. */
-const cantos = new WeakMap();
+const cantos = new WeakMap(), [, miudo] = tela(40, 50, true); // o canto com menos cor de pele: o batom não cai no rosto
 function livre(f, t) {
-  const g = cantos.get(f.img); if (g && t >= g.t && g.m === f.mascara) { g.t = t; return g.c; } let melhor = [0.8, 0.17];
-  if (f.mascara && GL()) { const { width: a, height: b } = folha, d = cf.getImageData(0, 0, a, b).data; let menos = 9; for (const [x, y, peso] of [[0.81, 0.165, 1], [0.19, 0.165, 1.02], [0.8, 0.8, 0.45], [0.2, 0.8, 0.46]]) { let s = 0, n = 0; for (let j = (y - 0.15) * b | 0; j < (y + 0.15) * b; j += 4) for (let i = (x - 0.17) * a | 0; i < (x + 0.17) * a; i += 4) { s += d[(j * a + i) * 4]; n++; } const nota = s / n / 255 * peso + (y > 0.5 ? 0.12 : 0); if (nota < menos) { menos = nota; melhor = [x, y]; } } }
-  cantos.set(f.img, { t, c: melhor, m: f.mascara }); return melhor;
+  const g = cantos.get(f.img); if (g && t >= g.t) { g.t = t; return g.c; } let melhor = [0.8, 0.17], menos = 9;
+  miudo.globalCompositeOperation = 'copy'; miudo.drawImage(mesa, 0, 0, 40, 50); const d = miudo.getImageData(0, 0, 40, 50).data;
+  for (const [x, y, peso] of [[0.81, 0.165, 1], [0.19, 0.165, 1.02], [0.8, 0.8, 0.45], [0.2, 0.8, 0.46]]) { let pele = 0, n = 0; for (let j = Math.max(0, (y - 0.15) * 50 | 0); j < (y + 0.15) * 50; j++) for (let i = Math.max(0, (x - 0.17) * 40 | 0); i < Math.min(40, (x + 0.17) * 40); i++) { const k = (j * 40 + i) * 4, [r, v, b] = [d[k], d[k + 1], d[k + 2]], cr = 0.5 * r - 0.419 * v - 0.081 * b, cb = 0.5 * b - 0.169 * r - 0.331 * v; pele += r > 60 && cr > 8 && cr < 48 && cb < -3 && cb > -48; n++; } const nota = pele / n * peso + (y > 0.5 ? 0.2 : 0); if (nota < menos) { menos = nota; melhor = [x, y]; } }
+  cantos.set(f.img, { t, c: melhor }); return melhor;
 }
 function batom(c, f, w, h, t, pe) {
   const m = Math.min(w, h), [x, y0] = livre(f, t), y = y0 > 0.5 ? y0 - pe : y0, poe = (el, x, y, z, g, a = 1) => { const k = z / el.width, H = el.height * k; c.save(); c.translate(x, y); c.rotate(g); c.globalAlpha = 0.14 * a; c.drawImage(el, -z / 2 + m * 0.01, -H / 2 + m * 0.01, z, H); c.globalAlpha = 0.94 * a; c.drawImage(el, -z / 2, -H / 2, z, H); c.restore(); }; // a cópia fraca é o reflexo no vidro do espelho
@@ -104,31 +105,34 @@ function cabine(c, f, w, h, t) {
 }
 export const cobre = (c, img, x, y, w, h) => { const k = Math.min(img.width / w, img.height / h); c.drawImage(img, (img.width - w * k) / 2, (img.height - h * k) / 2, w * k, h * k, x, y, w, h); };
 /** Foto solta, cortada à tesoura: beirada preta fina, filete branco do papel e sombra de quem está um pouco levantada. */
-export function solta(c, i, f, x, y, w, h, giro, t, borda = '#12100d', aba = 0, perto = true, efeito = 'love') { // perto = corta mais fechado, nos rostos
-  const r = acaso(60 + i * 17), u = w / 148, j = () => (r() - 0.5) * 2.4 * u, b = (aba ? 6 : 2.6) * u, [el, d] = uma(`solta${i}`, () => tela(8, 8)); ajusta(el, Math.round(w), Math.round(h)); if (perto && efeito !== 'xoxo') { const [a, b, l, m] = f.corte ?? [0, 0, 1, 1]; f = { ...f, corte: [a + l * 0.08, b + m * 0.07, l * 0.84, m * 0.68] }; } compor(d, f, el.width, el.height, efeito, efeito === 'love' ? t : f.t ?? t);
+export function solta(c, i, f, x, y, w, h, giro, t, borda = '#12100d', aba = 0, perto = true, efeito = 'love', so) { // so = 'base' (sombra e papel, que não mudam) ou 'foto'
+  // perto = corta mais fechado, nos rostos
+  const r = acaso(60 + i * 17), u = w / 148, j = () => (r() - 0.5) * 2.4 * u, b = (aba ? 6 : 2.6) * u, [el, d] = uma(`solta${i}`, () => tela(8, 8)); if (so !== 'base') { ajusta(el, Math.round(w), Math.round(h)); if (perto && efeito !== 'xoxo') { const [a, b, l, m] = f.corte ?? [0, 0, 1, 1]; f = { ...f, corte: [a + l * 0.08, b + m * 0.07, l * 0.84, m * 0.68] }; } compor(d, f, el.width, el.height, efeito, efeito === 'love' ? t : f.t ?? t); }
   c.save(); c.translate(x + w / 2, y + h / 2); c.rotate(giro); const p = new Path2D(`M${-w / 2 + j()} ${-h / 2 + j()}L${j()} ${-h / 2 + j()}L${w / 2 + j()} ${-h / 2 + j()}L${w / 2 + j()} ${j()}L${w / 2 + j()} ${h / 2 + aba * u + j()}L${-w / 2 + j()} ${h / 2 + aba * u + j()}Z`);
-  c.shadowColor = 'rgb(20 2 6/.72)'; c.shadowBlur = 9 * u; c.shadowOffsetX = 2 * u; c.shadowOffsetY = 5 * u; c.fillStyle = borda; c.fill(p); c.shadowColor = 'transparent'; c.save(); c.clip(p); c.drawImage(el, -w / 2 + b, -h / 2 + b, w - 2 * b, h - 2 * b); const g = c.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, 'rgb(255 255 255/.1)'); g.addColorStop(0.4, 'rgb(255 255 255/0)'); c.fillStyle = g; c.fillRect(-w / 2, -h / 2, w, h); c.restore(); c.strokeStyle = 'rgb(214 208 196/.8)'; c.lineWidth = 0.9 * u; c.stroke(p); c.restore();
+  if (so !== 'foto') { c.shadowColor = 'rgb(20 2 6/.72)'; c.shadowBlur = 9 * u; c.shadowOffsetX = 2 * u; c.shadowOffsetY = 5 * u; c.fillStyle = borda; c.fill(p); c.shadowColor = 'transparent'; } if (so === 'base') return c.restore(); c.save(); c.clip(p); c.drawImage(el, -w / 2 + b, -h / 2 + b, w - 2 * b, h - 2 * b); const g = c.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, 'rgb(255 255 255/.1)'); g.addColorStop(0.4, 'rgb(255 255 255/0)'); c.fillStyle = g; c.fillRect(-w / 2, -h / 2, w, h); c.restore(); c.strokeStyle = 'rgb(214 208 196/.8)'; c.lineWidth = 0.9 * u; c.stroke(p); c.restore();
 }
 /** Moldura de renda em volta de uma tirinha de w por h, centrada na origem. */
 export function renda(c, w, h) { const R = w / 0.708, H = h / 0.896; c.save(); c.shadowColor = 'rgb(0 4 20/.6)'; c.shadowBlur = w * 0.04; c.shadowOffsetY = w * 0.02; c.drawImage(PECAS.renda, -R / 2, -H / 2, R, H); c.restore(); }
 /** Cartão do Love. fotos = uma (espelho ao vivo) ou quatro (resultado). As medidas são as da referência, num papel de 736 de largura. */
 export function mural(c, fotos, w, h, tipo, t = 6, tira, efeito = 'love') {
   w = Math.round(w); h = Math.round(h); const k = Math.min(w / (h > w * 1.6 ? 610 : 736), h / 850), so = fotos.length === 1, X = w / 2, Y = h / 2, q = (x, y, a, b) => [X + (x - 368) * k, Y + (y - 472) * k, a * k, b * k];
-  const estrelas = (s, n, livres) => { const r = acaso(s); for (let i = 0; i < n; i++) { const x = r() * w, y = r() * h, z = (9 + r() ** 3 * 34) * k, g = r() * TAU; if (livres.some(([a, b, l, m]) => x > a - z / 3 && x < a + l + z / 3 && y > b - z / 3 && y < b + m + z / 3)) continue; c.save(); c.translate(x, y); c.rotate(g); c.shadowColor = 'rgb(0 0 0/.55)'; c.shadowBlur = 4 * k; c.shadowOffsetY = 2 * k; c.drawImage(PECAS[i % 2 ? 'ouro' : 'prata'], -z / 2, -z / 2, z, z); c.restore(); } };
+  const estrelas = (s, n, livres, d = c) => { const r = acaso(s); for (let i = 0; i < n; i++) { const x = r() * w, y = r() * h, z = (9 + r() ** 3 * 34) * k, g = r() * TAU; if (livres.some(([a, b, l, m]) => x > a - z / 3 && x < a + l + z / 3 && y > b - z / 3 && y < b + m + z / 3)) continue; d.save(); d.translate(x, y); d.rotate(g); d.shadowColor = 'rgb(0 0 0/.55)'; d.shadowBlur = 4 * k; d.shadowOffsetY = 2 * k; d.drawImage(PECAS[i % 2 ? 'ouro' : 'prata'], -z / 2, -z / 2, z, z); d.restore(); } };
   if (tipo === 'carta') {
     const M = so ? q(70, 64, 596, 806) : q(125, 140, 487, 663), a = 18 * k; M[1] = so ? (h - (M[3] = Math.min(M[3], h * 0.9))) / 2 : M[1]; const L = [M[0] + a, M[1] + (so ? a : 29 * k), M[2] - 2 * a, M[3] - (so ? 2 * a : 56 * k)];
-    const fundo = uma(`carta${w}x${h}${so}`, () => { const [el, d] = tela(w, h); d.imageSmoothingQuality = 'high'; cobre(d, PECAS.carta, 0, 0, w, h); d.save(); d.shadowColor = 'rgb(70 40 30/.5)'; d.shadowBlur = 13 * k; d.shadowOffsetX = 5 * k; d.shadowOffsetY = 9 * k; d.fillStyle = '#f4f2ed'; d.fillRect(...M); d.restore(); cobre(d, PECAS.branco, ...M); cobre(d, PECAS.lona, ...L); d.strokeStyle = 'rgb(30 0 8/.4)'; d.lineWidth = 1.5 * k; d.strokeRect(...L); return el; });
-    c.drawImage(fundo, 0, 0); if (so) solta(c, 0, fotos[0], L[0] + 34 * k, L[1] + 58 * k, L[2] - 68 * k, L[3] - 92 * k, -0.004, t, undefined, 0, false);
+    const unica = () => [0, fotos[0], L[0] + 34 * k, L[1] + 58 * k, L[2] - 68 * k, L[3] - 92 * k, -0.004, t, undefined, 0, false, 'love'];
+    const fundo = uma(`carta${w}x${h}${so}`, () => { const [el, d] = tela(w, h); d.imageSmoothingQuality = 'high'; cobre(d, PECAS.carta, 0, 0, w, h); d.save(); d.shadowColor = 'rgb(70 40 30/.5)'; d.shadowBlur = 13 * k; d.shadowOffsetX = 5 * k; d.shadowOffsetY = 9 * k; d.fillStyle = '#f4f2ed'; d.fillRect(...M); d.restore(); cobre(d, PECAS.branco, ...M); cobre(d, PECAS.lona, ...L); d.strokeStyle = 'rgb(30 0 8/.4)'; d.lineWidth = 1.5 * k; d.strokeRect(...L); if (so) solta(d, ...unica(), 'base'); return el; });
+    c.drawImage(fundo, 0, 0); if (so) solta(c, ...unica(), 'foto');
     else [[205, 295, 148, 190, -0.004], [372, 293, 149, 192, 0.006], [207, 523, 148, 191, -0.008], [375, 523, 148, 186, 0.003]].forEach(([x, y, a, b, g], i) => solta(c, i, fotos[i], ...q(x, y, a, b), g, t, undefined, 0, true, efeito));
-    const z = 142 * k; c.save(); c.shadowColor = 'rgb(20 0 4/.6)'; c.shadowBlur = 8 * k; c.shadowOffsetX = 3 * k; c.shadowOffsetY = 5 * k; c.drawImage(PECAS.lacre, X - z / 2, (so ? M[1] + 26 * k : q(0, 178)[1]) - z / 2, z, z); c.restore(); return;
+    const z = 142 * k, l = z * 1.3, lacre = uma(`lacre${w}x${h}`, () => { const [el, d] = tela(l, l); d.shadowColor = 'rgb(20 0 4/.6)'; d.shadowBlur = 8 * k; d.shadowOffsetX = 3 * k; d.shadowOffsetY = 5 * k; d.drawImage(PECAS.lacre, (l - z) / 2, (l - z) / 2, z, z); return el; }); c.drawImage(lacre, X - l / 2, (so ? M[1] + 26 * k : q(0, 178)[1]) - l / 2, l, l); return;
   }
-  const fundo = uma(`${tipo}${w}x${h}`, () => { const [el, d] = tela(w, h); d.imageSmoothingQuality = 'high'; cobre(d, PECAS[tipo === 'veludo' ? 'veludo' : 'jeans'], 0, 0, w, h); const g = d.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgb(255 230 220/.1)'); g.addColorStop(0.5, 'rgb(0 0 0/0)'); g.addColorStop(1, 'rgb(0 0 0/.34)'); d.fillStyle = g; d.fillRect(0, 0, w, h); return el; }); c.drawImage(fundo, 0, 0);
-  if (so) { const a = [w * 0.09, h * 0.065, w * 0.82, h * 0.8]; estrelas(9, 26, [a]); solta(c, 0, fotos[0], ...a, 0.012, t, '#f3ecdc', 18, false); return; }
+  const a1 = [w * 0.09, h * 0.065, w * 0.82, h * 0.8], unica = [0, fotos[0], ...a1, 0.012, t, '#f3ecdc', 18, false, 'love'];
+  const fundo = uma(`${tipo}${w}x${h}${so}`, () => { const [el, d] = tela(w, h); d.imageSmoothingQuality = 'high'; cobre(d, PECAS[tipo === 'veludo' ? 'veludo' : 'jeans'], 0, 0, w, h); const g = d.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgb(255 230 220/.1)'); g.addColorStop(0.5, 'rgb(0 0 0/0)'); g.addColorStop(1, 'rgb(0 0 0/.34)'); d.fillStyle = g; d.fillRect(0, 0, w, h); if (so) { estrelas(9, 26, [a1], d); solta(d, ...unica, 'base'); } return el; }); c.drawImage(fundo, 0, 0);
+  if (so) return solta(c, ...unica, 'foto');
   if (tipo === 'veludo') { const a = 300 * k, b = 372 * k; estrelas(4, 34, [[X - 262 * k, Y - 400 * k, a, b], [X - 32 * k, Y + 8 * k, a, b]]); solta(c, 1, fotos[1], X - 262 * k, Y - 400 * k, a, b, -0.045, t, '#f3ecdc', 13); solta(c, 0, fotos[0], X - 32 * k, Y + 8 * k, a, b, 0.05, t, '#f3ecdc', 13); return; }
   const H = Math.min(h * 0.83, 806 * k), R = H / 4; c.save(); c.translate(X, Y); c.rotate(0.03); renda(c, R, H); if (tira) c.drawImage(tira, -R / 2, -H / 2, R, H); c.restore(); estrelas(12, 40, [[X - R * 0.75, Y - H * 0.57, R * 1.5, H * 1.14]]);
 }
 
-/** Desenha uma imagem com o efeito em c, do tamanho w x h, no instante t. f = { img, mascara, corte, espelho }. */
+/** Desenha uma imagem com o efeito em c, do tamanho w x h, no instante t. f = { img, corte, espelho }. */
 export function compor(c, f, w, h, id, t = 6, { foco = 0.4, pe = 0 } = {}) { // pe = faixa de baixo ocupada pela tirinha
   w = Math.round(w); h = Math.round(h); const e = EFEITOS[id]; carrega(f, w, h, foco);
   if (id === 'love') cabine(c, f, w, h, t);

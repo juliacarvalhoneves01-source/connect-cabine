@@ -20,12 +20,13 @@ export const EFEITOS = {
   flash:      { nome: 'Retro flash', grupo: 'Estéticos', sat: 1.22, con: 0.42, temp: -0.05, flash: 0.6, vinheta: 0.75 },
   descartavel:{ nome: 'Disposable camera', grupo: 'Estéticos', sat: 1.1, con: 0.3, temp: 0.14, sombra: [10, 48, 38, 0.45], claro: [255, 232, 190, 0.4], preto: 0.05, grao: 0.11, flash: 0.32, vinheta: 0.5, vaza: 0.75, data: 1 },
 };
-export const tela = (w, h) => { const el = Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) }); return [el, el.getContext('2d', { willReadFrequently: true })]; };
+/** le = vai ler os pontos com getImageData. Sem isso a tela fica na placa de vídeo, bem mais rápida. */
+export const tela = (w, h, le = false) => { const el = Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) }); return [el, el.getContext('2d', { willReadFrequently: le })]; };
 const N = 512, ruido = new Float32Array(N * N); { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < ruido.length; i++) ruido[i] = r() + r() + r() - 1.5; }
 
 /** Recorta sem deformar para w x h e aplica o efeito. foco = altura do corte (0 topo, 1 base). */
 export function revelar(foto, w, h, id, { foco = 0.4, data = new Date() } = {}) {
-  const e = EFEITOS[id], [el, c] = tela(w, h), k = Math.max(el.width / foto.width, el.height / foto.height); w = el.width; h = el.height;
+  const e = EFEITOS[id], [el, c] = tela(w, h, true), k = Math.max(el.width / foto.width, el.height / foto.height); w = el.width; h = el.height;
   c.imageSmoothingQuality = 'high'; c.drawImage(foto, (w - foto.width * k) / 2, (h - foto.height * k) * foco, foto.width * k, foto.height * k);
   if (id === 'original') return el;
   const img = c.getImageData(0, 0, w, h), d = img.data, { sat = 1, con = 0, luz = 0, temp = 0, preto = 0, branco = 1, sombra, claro, grao = 0 } = e, t = N / (w > 420 ? 640 : 420), passo = (w > 420 ? 640 : 420) / w;

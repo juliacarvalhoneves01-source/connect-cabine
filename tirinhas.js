@@ -75,7 +75,7 @@ function caminho(c, { x, y, w, h, raio = 0, onda, cora }) {
   const nx = Math.round(w / 40), ny = Math.round(h / 40), a = w / nx, b = h / ny; // meias-luas em volta, com o mesmo passo dos quatro lados
   for (let i = 0; i < nx; i++) c.arc(x + a * (i + 0.5), y, a / 2, Math.PI, 0); for (let i = 0; i < ny; i++) c.arc(x + w, y + b * (i + 0.5), b / 2, -Math.PI / 2, Math.PI / 2); for (let i = nx; i--;) c.arc(x + a * (i + 0.5), y + h, a / 2, 0, Math.PI); for (let i = ny; i--;) c.arc(x, y + b * (i + 0.5), b / 2, Math.PI / 2, -Math.PI / 2); c.closePath();
 }
-/** Uma foto com o efeito. f = { img, mascara, t }: t é o instante da captura, então o batom fica como estava. */
+/** Uma foto com o efeito. f = { img, t }: t é o instante da captura, então o batom fica como estava. */
 export function foto(f, w, h, efeito, o = {}) { if (!temPlaca()) return revelar(f.img, w, h, efeito, o); const [el, c] = tela(w, h); compor(c, f, el.width, el.height, efeito, o.t ?? f.t, o); return el; }
 /** Desenha dentro da janela de uma foto do modelo, com a mesma inclinação e o mesmo recorte. */
 export function janela(c, f, pinta) { c.save(); if (f.a) { c.translate(f.x + f.w / 2, f.y + f.h / 2); c.rotate(f.a); c.translate(-f.x - f.w / 2, -f.y - f.h / 2); } const s = f.onda ? 20 : 0; caminho(c, f); c.clip(); c.drawImage(pinta(f.w + 2 * s, f.h + 2 * s), f.x - s, f.y - s, f.w + 2 * s, f.h + 2 * s); c.restore(); }
