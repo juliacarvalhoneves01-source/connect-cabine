@@ -1,5 +1,6 @@
 // Tudo que é desenhado a caneta: cabine, molduras, setas e objetos. A linha treme um pouco, sempre do mesmo jeito.
 import { WORDMARK, WORDMARK_BOX } from './marca.js';
+import { tela } from './efeitos.js';
 export const TINTA = '#171514', LARANJA = '#ee6a3c', PAPEL = '#f8f8f7';
 const acaso = s => { s = (s * 7919 + 17) % 2147483647; return () => (s = (s * 16807) % 2147483647) / 2147483647; }, f1 = n => n.toFixed(1);
 let semente = 1;
@@ -39,6 +40,20 @@ export function cabine(larga) {
   const corpo = [t(linha([[2, chao], [W - 2, chao + 2]])), [x0 + 80, x0 + 98, x0 + lw - 98, x0 + lw - 80].map(x => t(linha([[x, 178], [x, 210]]))).join(''), cheio(caixa(x0 + 4, 250, xf - x0 - 8, chao - 252)), cheio(caixa(x0, 210, xf - x0, 44)), t(linha([[pa, 256], [pa + 2, chao]])), larga ? t(linha([[pb, 256], [pb - 2, chao]])) : '', cheio(caixa(vx, vy, vw, vh)), t(caixa(vx + 14, vy + 14, vw - 28, vh - 28))].join('');
   const ths = 184, tw = ths / 4, vao = (vw - 48 - n * tw) / (n - 1), fitas = Array.from({ length: n }, (_, i) => ({ x: (vx + 24 + i * (tw + vao)) / W * 100, y: (vy + 34 + [2, -3, 3, -2, 1][i]) / H * 100, w: tw / W * 100, g: [-3, 2, -1.5, 3, -2][i] }));
   return { W, H, fitas, trilho: pb - 14, botao: { x: mx / W * 100, y: 500 / H * 100 }, svg: svg(W, H, placa + corpo + plaquinha + bilhete + espelho + dentro + banco + t(linha([[pa + 6, 279], [pb - 6, 278]])) + cortina) };
+}
+
+/** Bonequinho no lugar da pessoa, enquanto não há câmera nem foto. São quatro, um para cada pose. */
+export function boneco(i) {
+  const [img, c] = tela(800, 1000), [mascara, m] = tela(256, 320), cor = [LARANJA, '#fdfcfb', '#f2c14e', '#6f93b8'][i], risca = d => ['', d];
+  m.fillStyle = '#000'; m.fillRect(0, 0, 256, 320); m.scale(0.32, 0.32); m.fillStyle = '#fff'; c.fillStyle = ['#dfe5e8', '#f0b79f', '#e6e1ee', '#f4e3bd'][i]; c.fillRect(0, 0, 800, 1000); c.lineWidth = 13; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = TINTA;
+  const cabelo = [[[205, 640], [180, 420], [250, 235], [400, 190], [550, 235], [622, 420], [598, 640], [500, 690], [300, 690]], [[222, 430], [215, 290], [310, 205], [430, 180], [560, 235], [592, 430], [500, 520], [300, 520]], [[180, 520], [140, 400], [190, 260], [290, 170], [410, 145], [530, 175], [620, 270], [660, 410], [610, 530], [400, 600]], [[400, 215], [340, 190], [330, 120], [400, 85], [470, 120], [462, 188], [560, 250], [588, 420], [400, 520], [212, 420], [240, 250]]][i];
+  const rosto = [[curva([[246, 440], [330, 345], [440, 352], [556, 440]])], [curva([[232, 420], [330, 330], [450, 372], [580, 400]])], [curva([[240, 400], [320, 330], [400, 345], [480, 328], [562, 402]])], [curva([[234, 410], [400, 318], [566, 410]])]][i];
+  const olhos = [[roda(335, 470, 11, 17), roda(468, 470, 11, 17)], [roda(335, 470, 11, 17), linha([[440, 474], [498, 468]])], [curva([[306, 478], [335, 452], [364, 478]]), curva([[438, 478], [467, 452], [496, 478]])], [roda(335, 465, 15, 22), roda(468, 465, 15, 22)]][i];
+  const boca = [[curva([[330, 556], [400, 600], [472, 552]])], [curva([[335, 556], [400, 582], [468, 552]]), LARANJA, curva([[388, 580], [392, 626], [424, 632], [440, 570]])], ['#fff', curva([[320, 545], [400, 552], [482, 543], [455, 610], [400, 630], [345, 610]], true)], ['#fff', roda(402, 585, 25, 32)]][i];
+  const partes = [[TINTA, curva(cabelo, true)], [PAPEL, linha([[345, 620], [345, 780], [455, 780], [455, 620]], { s: 4 })], [cor, curva([[90, 1040], [130, 860], [250, 775], [345, 748], [400, 790], [455, 748], [550, 775], [670, 860], [712, 1040]]) + 'Z'], [PAPEL, roda(400, 475, 158, 188, 9)], ...rosto.map(risca), ...olhos.map(risca)];
+  for (let k = 0; k < boca.length; k++) partes.push(/^[#]/.test(boca[k]) ? [boca[k], boca[++k]] : risca(boca[k]));
+  partes.forEach(([f, d], k) => { const p = new Path2D(d); if (f) { c.fillStyle = f; c.fill(p); } c.stroke(p); if (k < 4) m.fill(p); });
+  return { img, mascara, t: 5 + i * 5 };
 }
 
 // ---------- objetos soltos ----------
