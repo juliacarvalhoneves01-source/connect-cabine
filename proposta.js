@@ -1,4 +1,4 @@
-import { boneco, cabine, desenhar } from './desenho.js';
+import { boneco, cabine, desenhar, panos } from './desenho.js';
 import { EFEITOS, tela } from './efeitos.js';
 import { compor, mural, pecas } from './vivo.js';
 import { ACABAMENTOS, COLECOES, MODELOS, TH, TW, fontes, foto, janela, montar } from './tirinhas.js';
@@ -20,8 +20,10 @@ const vivos = new Map(), paradas = new Map(), erro = new Set();
 const vista = new IntersectionObserver(l => l.forEach(e => { for (const m of [vivos, paradas]) if (m.has(e.target)) m.get(e.target).a = e.isIntersecting; }), { rootMargin: '120px' });
 const viva = (el, ms, pinta) => { vivos.set(el, { ms, pinta, c: el.getContext('2d'), u: 0 }); vista.observe(el); }, parada = (el, chave, pinta) => { paradas.set(el, { chave, pinta }); vista.observe(el); };
 const tenta = f => { try { f(); } catch (e) { if (!erro.has(e.message)) { erro.add(e.message); console.error(e); } } };
+let correndo = false; // enquanto a cortina corre, nada mais se desenha
 function anda(q) {
-  for (const v of vivos.values()) if (v.a && q - v.u >= v.ms) { v.u = q; tenta(() => v.pinta(v.c, agora())); }
+  if (correndo) return requestAnimationFrame(anda); const fora = document.body.classList.contains('fora');
+  for (const v of vivos.values()) if (v.a && !(fora && v.u) && q - v.u >= v.ms) { v.u = q; tenta(() => v.pinta(v.c, agora())); }
   if (!posando) for (const [el, p] of paradas) { if (!p.a) continue; const k = p.chave(); if (k === p.feita) continue; p.feita = k; tenta(() => p.pinta(el)); break; }
   requestAnimationFrame(anda);
 }
@@ -120,18 +122,22 @@ function anima(c, t) {
 
 // ---------- entrada ----------
 const larga = matchMedia('(min-aspect-ratio:1/1)'), VITRINE = [['classica', 'original'], ['faixa', 'pb'], ['pelicula', 'filme'], ['minimalista', 'vintage'], ['semborda', 'contraste']];
+let abre = 1, puxada = 0, pinta;
+/** Leva a cortina até o ponto pedido, partindo de onde ela estiver: tocar no meio do balanço não dá salto. */
+const puxa = (ate, ms) => new Promise(ok => { const meu = ++puxada, de = abre; let t0; const f = q => { if (meu !== puxada) return ok(); t0 ??= q; const t = Math.min(1, (q - t0) / ms); abre = de + (ate - de) * t * t * t * (t * (6 * t - 15) + 10); pinta(abre); t < 1 ? requestAnimationFrame(f) : ok(); }; requestAnimationFrame(f); });
 async function fachada() {
-  const c = cabine(larga.matches), el = $('#fachada'), casa = $('#casa'), b = $('#entrar'); el.innerHTML = c.svg; el.querySelector('.cortina').style.transformOrigin = `${c.trilho}px 0`;
-  casa.style.setProperty('--prop', c.W / c.H); casa.style.setProperty('--w', c.W); casa.style.transformOrigin = `${c.botao.x}% 46%`; b.style.left = `${c.botao.x}%`; b.style.top = `${c.botao.y}%`;
+  const c = cabine(larga.matches), el = $('#fachada'), casa = $('#casa'), b = $('#entrar'); el.innerHTML = c.svg; const q = c.cortina, pano = novo('canvas', { className: 'pano' });
+  casa.style.setProperty('--prop', c.W / c.H); casa.style.transformOrigin = `${c.botao.x}% 46%`; b.style.left = `${c.botao.x}%`; b.style.top = `${c.botao.y}%`;
+  Object.assign(pano.style, { left: `${q.x / c.W * 100}%`, top: `${q.y / c.H * 100}%`, width: `${q.w / c.W * 100}%` }); pano.width = q.w * 1.6; pano.height = q.h * 1.6; el.append(pano); pinta = panos(q, pano); pinta(abre); b.hidden = false;
   const meu = el.firstChild; await fontes; if (el.firstChild !== meu) return;
   c.fitas.forEach((p, i) => { const x = montar({ fotos: BONECOS, modelo: VITRINE[i][0], efeito: VITRINE[i][1], escala: 0.5 }); Object.assign(x.style, { left: `${p.x}%`, top: `${p.y}%`, width: `${p.w}%`, transform: `rotate(${p.g}deg)` }); el.append(x); });
 }
-larga.addEventListener('change', fachada); fachada();
+larga.addEventListener('change', fachada); fachada().then(async () => { if (calmo) return; await espera(900); if (!puxada) { await puxa(0.9, 600); if (puxada === 1) puxa(1, 700); } }); // balança uma vez, para convidar
 $('#entrar').onclick = async () => {
   const casa = $('#casa'); if (casa.classList.contains('aberta')) return;
-  casa.classList.add('aberta'); if (!calmo) { await espera(1150); casa.classList.add('entrando'); await espera(620); }
-  document.body.classList.remove('fora'); $('#entrada').hidden = true; scrollTo(0, 0); $('h1').focus({ preventScroll: true });
-  if (!calmo) $('main').animate({ opacity: [0, 1], transform: ['scale(.9)', 'none'] }, { duration: 420, easing: 'cubic-bezier(.2,.7,.3,1)' }); liga();
+  casa.classList.add('aberta'); correndo = true; await puxa(0.2, calmo ? 1 : 1000); scrollTo(0, 0);
+  if (!calmo) { $('#entrada').classList.add('entrando'); await espera(660); } $('#entrada').hidden = true; document.body.classList.remove('fora'); $$('header,main').forEach(e => { e.inert = false; }); correndo = false; $('h1').focus({ preventScroll: true });
+  liga();
 };
 $('#sair').onclick = () => { if (!todas.length || confirm('Ao sair, as fotos são apagadas. Sair da cabine?')) location.reload(); };
 

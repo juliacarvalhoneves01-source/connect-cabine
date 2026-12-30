@@ -28,8 +28,8 @@ export function cabine(larga) {
   const porta = pb - pa, barra = 742, on = (y, f, a = 9) => [y, f, a];
   // cortina: barra ondulada e pregas soltas
   const hem = Array.from({ length: 13 }, (_, i) => [pa + 14 + (porta - 28) * i / 12, barra + [0, 13, 2, 15, 4, 12, -1, 14, 3, 11, 0, 13, 4][i]]), pano = `M${pa + 14} 288L${pb - 14} 288L${pb - 12} ${barra + 4}` + [...hem].reverse().map(([x, y], i, l) => i ? `Q${f1((l[i - 1][0] + x) / 2)} ${f1((l[i - 1][1] + y) / 2 + 5)} ${f1(x)} ${f1(y)}` : '').join('') + 'Z';
-  const r = acaso(5), pregas = Array.from({ length: 11 }, (_, i) => { const x = pa + 14 + (porta - 28) * (i + 1) / 12, a = 292 + (i % 3 === 1 ? r() * 90 : 0), b = i % 4 === 2 ? 470 + r() * 90 : hem[i + 1][1] - 2, m = 5; return t(curva(Array.from({ length: m + 1 }, (_, k) => [x + (k ? (r() - 0.5) * 15 : 0) + (k === m ? -2 : 0), a + (b - a) * k / m]))); }).join('');
-  const cortina = `<g class="cortina">${mancha(pano, LARANJA)}${t(pano)}<g class="pregas">${pregas}</g>${Array.from({ length: 7 }, (_, i) => t(roda(pa + 28 + (porta - 56) * i / 6, 279, 7, 9, i + 2))).join('')}</g>`;
+  const r = acaso(5), pregas = Array.from({ length: 11 }, (_, i) => { const x = pa + 14 + (porta - 28) * (i + 1) / 12, a = 292 + (i % 3 === 1 ? r() * 90 : 0), b = i % 4 === 2 ? 470 + r() * 90 : hem[i + 1][1] - 2, m = 5; return curva(Array.from({ length: m + 1 }, (_, k) => [x + (k ? (r() - 0.5) * 15 : 0) + (k === m ? -2 : 0), a + (b - a) * k / m])); });
+  const argolas = Array.from({ length: 7 }, (_, i) => roda(pa + 28 + (porta - 56) * i / 6, 279, 7, 9, i + 2));
   const banco = cheio(curva([[mx - 62, 772], [mx - 30, 756], [mx + 34, 757], [mx + 64, 771], [mx + 62, 792], [mx + 30, 806], [mx - 34, 806], [mx - 63, 792]], true)) + t(curva([[mx - 61, 776], [mx - 28, 789], [mx + 30, 789], [mx + 62, 775]])) + t(linha([[mx - 10, 807], [mx - 8, 893]])) + t(linha([[mx + 11, 807], [mx + 10, 893]])) + cheio(roda(mx + 1, 902, 50, 13, 8)) + t(linha([[mx - 8, 880], [mx - 8, 898]])) + t(linha([[mx + 10, 880], [mx + 10, 898]]));
   // lá dentro, aparece quando a cortina abre
   const dentro = t(linha([[pa + 46, 282], [pa + 46, 860]])) + t(linha([[pa + 46, 860], [pb - 46, 860]])) + t(linha([[pb - 46, 282], [pb - 46, 860]])) + t(linha([[pa + 46, 860], [pa + 3, chao - 2]])) + t(linha([[pb - 46, 860], [pb - 3, chao - 2]])) + cheio(caixa(mx - 66, 376, 132, 150)) + t(caixa(mx - 52, 390, 104, 122)) + t(roda(mx, 350, 9, 9)) + mao('olha aqui', mx - 2, 566, 36, -4);
@@ -39,7 +39,15 @@ export function cabine(larga) {
   const lw = larga ? 456 : 436, placa = cheio(caixa(x0 + 4, 26, lw, 150)) + t(caixa(x0 + 18, 40, lw - 28, 122)) + logo(x0 + 48, 57, 148) + mao('cabine|de fotos', x0 + 218, 94, 62, 0, TINTA, 'start');
   const corpo = [t(linha([[2, chao], [W - 2, chao + 2]])), [x0 + 80, x0 + 98, x0 + lw - 98, x0 + lw - 80].map(x => t(linha([[x, 178], [x, 210]]))).join(''), cheio(caixa(x0 + 4, 250, xf - x0 - 8, chao - 252)), cheio(caixa(x0, 210, xf - x0, 44)), t(linha([[pa, 256], [pa + 2, chao]])), larga ? t(linha([[pb, 256], [pb - 2, chao]])) : '', cheio(caixa(vx, vy, vw, vh)), t(caixa(vx + 14, vy + 14, vw - 28, vh - 28))].join('');
   const ths = 184, tw = ths / 4, vao = (vw - 48 - n * tw) / (n - 1), fitas = Array.from({ length: n }, (_, i) => ({ x: (vx + 24 + i * (tw + vao)) / W * 100, y: (vy + 34 + [2, -3, 3, -2, 1][i]) / H * 100, w: tw / W * 100, g: [-3, 2, -1.5, 3, -2][i] }));
-  return { W, H, fitas, trilho: pb - 14, botao: { x: mx / W * 100, y: 500 / H * 100 }, svg: svg(W, H, placa + corpo + plaquinha + bilhete + espelho + dentro + banco + t(linha([[pa + 6, 279], [pb - 6, 278]])) + cortina) };
+  return { W, H, fitas, cortina: { pano, pregas, argolas, x: pa, y: 262, w: pb - pa, h: 510 }, botao: { x: mx / W * 100, y: 500 / H * 100 }, svg: svg(W, H, placa + corpo + plaquinha + bilhete + espelho + dentro + banco + t(linha([[pa + 6, 279], [pb - 6, 278]]))) };
+}
+/** A cortina, aberta de 1 (fechada) a 0.2 (toda no canto). Junta o pano sem engrossar nem afinar o traço; em SVG, o Safari deixava rastro. */
+export function panos({ pano, pregas, argolas, x, y, w, h }, el) {
+  const c = el.getContext('2d'), P = [pano, ...pregas, ...argolas].map(d => new Path2D(d)), fixo = x + w - 14;
+  return s => {
+    const k = el.width / w, m = new DOMMatrix([s, 0, 0, 1, fixo * (1 - s), 0]); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, el.width, el.height); c.setTransform(k, 0, 0, k, -x * k, -y * k); c.lineWidth = 3; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = TINTA; c.fillStyle = LARANJA;
+    P.forEach((p, i) => { const q = new Path2D(); q.addPath(p, m); if (!i) c.fill(q); c.globalAlpha = i && i <= pregas.length && i % 4 !== 2 ? Math.min(1, Math.max(0, (s - 0.2) / 0.4)) : 1; c.stroke(q); }); c.globalAlpha = 1; // com o pano junto, sobram poucas pregas
+  };
 }
 
 /** Bonequinho no lugar da pessoa, enquanto não há câmera nem foto. São quatro, um para cada pose. */
