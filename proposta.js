@@ -13,7 +13,7 @@ const BONECOS = [0, 1, 2, 3].map(boneco), LIMITE = 20, estilo = { efeito: 'love'
 // todas = o que a pessoa tirou ou abriu; vagas = as quatro escolhidas; fotos = as quatro da tirinha, sem buraco. shortcut: 20 fotos por vez, por causa da memória do iPhone.
 let camera = null, traseira = false, mascara = null, inicio = performance.now() - 6000, todas = [], vagas = [null, null, null, null], fotos = [], rosto = BONECOS[0];
 let some; const recado = (t, fica) => { clearTimeout(some); $('#recado').textContent = t; if (!fica) some = setTimeout(recado, 6000, '', 1); }, agora = () => (performance.now() - inicio) / 1000;
-const daVez = t => camera ? { img: camera, mascara: EFEITOS[estilo.efeito].vivo ? mascara : null, espelho: !traseira } : fotos.length ? fotos[Math.floor(t / 3) % 4] : BONECOS[0];
+const daVez = t => camera ? { img: camera, mascara: estilo.efeito === 'xoxo' ? mascara : null, espelho: !traseira } : fotos.length ? fotos[Math.floor(t / 3) % 4] : BONECOS[0];
 
 // ---------- só anima o que está na tela, um pouco de cada vez ----------
 const vivos = new Map(), vista = new IntersectionObserver(l => l.forEach(e => { vivos.get(e.target).a = e.isIntersecting; }), { rootMargin: '80px' });
@@ -30,7 +30,7 @@ async function liga() {
   try {
     const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: traseira ? 'environment' : 'user', width: { ideal: 1280 }, height: { ideal: 960 } } }), v = document.createElement('video'); v.muted = v.playsInline = true; v.srcObject = s; await v.play(); camera = v; mascara = null; $('#ligar').hidden = true; recado('Nada sai do seu aparelho.');
     setTimeout(() => { if (camera === v && !fotos.length) { rosto = clica(); minis(); } }, 900);
-    const separa = async () => { if (camera !== v) return; if (EFEITOS[estilo.efeito].vivo) { try { if (!mascara) recado('Preparando o recorte do fundo. Leva alguns segundos só na primeira vez.', 1); const antes = mascara; mascara = await separar(v, mascara); if (!antes && camera === v) recado('Pronto. Nada sai do seu aparelho.'); } catch (e) { console.warn(e); return recado('O recorte do fundo não abriu neste navegador. O efeito funciona sem ele.'); } } setTimeout(separa, 45); }; separa();
+    const separa = async () => { if (camera !== v) return; if (estilo.efeito === 'xoxo') { try { mascara = await separar(v, mascara); } catch (e) { return console.warn(e); } } setTimeout(separa, 45); }; separa();
   } catch (e) { desliga(); recado(e.name === 'NotFoundError' ? 'Não achei uma câmera neste aparelho. Você pode usar fotos suas.' : 'A câmera não foi liberada. Libere nas configurações do navegador, ou use fotos suas.', 1); }
 }
 function desliga() { camera?.srcObject.getTracks().forEach(t => t.stop()); camera = mascara = null; $('#ligar').hidden = false; }
@@ -52,10 +52,10 @@ $('#disparo').onclick = async () => {
 // ---------- fotos da pessoa ----------
 $('#minhas').onclick = () => $('#arquivos').click();
 $('#arquivos').onchange = async e => {
-  const l = [...e.target.files].slice(0, LIMITE - todas.length); e.target.value = ''; if (!l.length) return todas.length < LIMITE || recado(CHEIO); posando = true; recado('Abrindo as fotos e separando as pessoas do fundo...', 1);
-  const boas = []; let semRecorte = false; for (const a of l) { const url = URL.createObjectURL(a); try { const i = await imagem(url), k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), [img, c] = tela(i.naturalWidth * k, i.naturalHeight * k); c.drawImage(i, 0, 0, img.width, img.height); const m = await separar(img).catch(x => { console.warn(x); semRecorte = true; return null; }); boas.push({ img, mascara: m, t: 7 + (todas.length + boas.length) * 5.3 }); } catch { /* arquivo que não é foto */ } finally { URL.revokeObjectURL(url); } }
+  const l = [...e.target.files].slice(0, LIMITE - todas.length); e.target.value = ''; if (!l.length) return todas.length < LIMITE || recado(CHEIO); posando = true; recado('Abrindo as fotos...', 1);
+  const boas = []; for (const a of l) { const url = URL.createObjectURL(a); try { const i = await imagem(url), k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), [img, c] = tela(i.naturalWidth * k, i.naturalHeight * k); c.drawImage(i, 0, 0, img.width, img.height); boas.push({ img, t: 7 + (todas.length + boas.length) * 5.3 }); } catch { /* arquivo que não é foto */ } finally { URL.revokeObjectURL(url); } }
   posando = false; if (!boas.length) return recado('Essas fotos não abriram. Tente em JPG ou PNG.');
-  boas.forEach(guarda); desliga(); recado(semRecorte ? 'Suas fotos entraram. O recorte do fundo não abriu neste navegador.' : 'Suas fotos entraram.'); mostra();
+  boas.forEach(guarda); desliga(); recado('Suas fotos entraram.'); mostra();
 };
 // ---------- escolher as quatro ----------
 const CHEIO = `Já são ${LIMITE} fotos. Escolha as quatro mais abaixo.`;
@@ -98,17 +98,20 @@ async function salva(el, nome, guarda, avisa) {
 }
 $('#salvar').onclick = () => historia && salva(historia.base, 'connect-stories.jpg', $('#guarda'), diz);
 $('#baixar').onclick = () => tirinha && salva($('.via'), 'connect-tirinha.jpg', $('#guardaTira'), dizTira);
+/** Acha as pessoas nas fotos escolhidas, para o batom do XOXO não cair no rosto. */
+const acha = async () => { for (const f of fotos) f.mascara ??= await separar(f.img).catch(e => (console.warn(e), 0)); };
 async function papel() {
   if (!fotos.length) return;
   const meu = ++pedido, m = MODELOS[estilo.modelo]; 
   $('#cores').replaceChildren(...Object.entries(m.cores).map(([n, [p, t, k]], i) => { const d = document.createElement('i'); d.style.background = p === '#fff' || p === '#fcfbf9' || p === '#fdfcfb' ? (estilo.modelo === 'semborda' ? t : p) : p; void k; const b = novo('button', { type: 'button', onclick: () => { estilo.cor = i; papel(); } }, d, n.toLowerCase()); b.setAttribute('aria-pressed', i === estilo.cor); return b; }));
   $$('#varal button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === estilo.modelo)); historia = null;
-  await espera(30); if (meu !== pedido) return;
+  await (estilo.efeito === 'xoxo' ? acha() : espera(30)); if (meu !== pedido) return;
   const preta = montar({ fotos, efeito: 'love', modelo: 'classica' }); $$('[data-mural]').forEach(el => mural(el.getContext('2d'), fotos, el.width, el.height, el.dataset.mural, 6, preta));
   $$('#papeis button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === estilo.acabamento)); $('#guardaTira').hidden = true; dizTira('');
   const grande = montar(pede({ modelo: estilo.modelo, cor: estilo.cor, acabamento: estilo.acabamento })); $$('.via').forEach(v => copia(v, grande)); tirinha = estilo.efeito === 'xoxo' ? montar(pede({ modelo: estilo.modelo, cor: estilo.cor })) : grande; stories(); // o batom em movimento cobriria o acabamento
   for (const el of $$('#papeis canvas')) { await espera(0); if (meu !== pedido) return; copia(el, montar(pede({ modelo: estilo.modelo, cor: estilo.cor, acabamento: el.dataset.id })), 700, 940); }
   for (const b of $$('#varal button')) { await espera(0); if (meu !== pedido) return; copia(b.querySelector('canvas'), montar(pede({ modelo: b.dataset.id, cor: b.dataset.id === estilo.modelo ? estilo.cor : 0, escala: 0.5 }))); }
+  acha();
 }
 /** Stories em movimento: o papel e as fotos ficam parados, só o batom se escreve de novo. */
 function anima(c, t) {

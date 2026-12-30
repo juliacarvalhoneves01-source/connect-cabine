@@ -1,4 +1,4 @@
-// Separa as pessoas do fundo, no próprio aparelho. Só baixa quando um efeito precisa. Biblioteca MediaPipe (Apache 2.0).
+// Acha as pessoas na foto, no próprio aparelho. Só baixa quando um efeito precisa. Biblioteca MediaPipe (Apache 2.0).
 let pronto; const [L, A] = [256, 320];
 const carrega = () => pronto ??= (async () => {
   const { ImageSegmenter, FilesetResolver } = await import('./gente/vision_bundle.mjs'), base = new URL('./gente/', import.meta.url).href;

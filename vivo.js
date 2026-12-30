@@ -7,22 +7,20 @@ const TAU = Math.PI * 2, guarda = new Map(), uma = (id, faz) => { if (!guarda.ha
 
 // ---------- cor, água e luz, na placa de vídeo ----------
 const VERT = `attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`;
-const FRAG = `precision highp float;varying vec2 v;uniform sampler2D foto,nevoa,masc;uniform float t,prop,tem;uniform int cena;
+const FRAG = `precision highp float;varying vec2 v;uniform sampler2D foto,nevoa;uniform float t,prop;
 uniform float pb,sat,con,luz,temp,preto,branco,grao,vinheta,brilho,flash,vaza;uniform vec4 sombra,claro;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float gente(vec2 p){return tem*smoothstep(.2,.62,texture2D(masc,p).r);}
 vec3 tom(vec3 c){c=clamp(c+luz,0.,1.);vec3 s=c*c*(3.-2.*c);c=con>=0.?c+(s-c)*con*1.5:c+(.5-c)*-con;c=clamp(c,0.,1.);float l=dot(c,vec3(.299,.587,.114));c=l+(c-l)*(pb>.5?0.:sat);
  c*=vec3(1.+temp*.42,1.+temp*.06,1.-temp*.62);c=mix(c,sombra.rgb,(1.-l)*(1.-l)*sombra.a);c=mix(c,claro.rgb*(.35+.65*l),l*claro.a);
  c+=(h(floor(v*vec2(420.,420./prop))+fract(t)*7.)+h(floor(v*vec2(420.,420./prop))+3.1)-1.)*grao*(.55+1.6*l*(1.-l));return preto+c*(branco-preto);}
 vec3 tela_(vec3 a,vec3 b){return 1.-(1.-a)*(1.-b);}
 void main(){
  vec2 q=vec2(v.x,v.y/prop);
- vec3 c=texture2D(foto,v).rgb;float m=gente(v);
+ vec3 c=texture2D(foto,v).rgb;
  c=tom(c);if(brilho>0.){vec3 b=texture2D(nevoa,v).rgb;c=mix(c,tela_(c,b),brilho);c=mix(c,c*b,brilho*.5);}
  float d=length((v-vec2(.5,.46))*vec2(1.,1./prop))/(length(vec2(1.,1./prop))*.56);
  if(flash>0.){float f=flash*smoothstep(1.,.2,length((v-vec2(.5,.42))*vec2(1.,1./prop))/.62);c=mix(c,sqrt(clamp(c,0.,1.)),f);}
  c*=1.-vinheta*smoothstep(.55,1.,d);if(vaza>0.)c=tela_(clamp(c,0.,1.),vec3(1.,.3,.07)*vaza*pow(smoothstep(1.,0.,length((v-vec2(1.02,.3))*vec2(1.,1./prop))/.5),1.6));
- if(cena>=2){gl_FragColor=vec4(c*m,m);return;}
  gl_FragColor=vec4(c,1.);
 }`;
 const GL = (() => { let g; return () => { if (g !== undefined) return g; g = null; try {
@@ -30,7 +28,7 @@ const GL = (() => { let g; return () => { if (g !== undefined) return g; g = nul
   const monta = (tipo, s) => { const o = x.createShader(tipo); x.shaderSource(o, s); x.compileShader(o); if (!x.getShaderParameter(o, x.COMPILE_STATUS)) throw Error(x.getShaderInfoLog(o)); return o; }, p = x.createProgram();
   x.attachShader(p, monta(x.VERTEX_SHADER, VERT)); x.attachShader(p, monta(x.FRAGMENT_SHADER, FRAG)); x.linkProgram(p); x.useProgram(p);
   x.bindBuffer(x.ARRAY_BUFFER, x.createBuffer()); x.bufferData(x.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), x.STATIC_DRAW); const a = x.getAttribLocation(p, 'p'); x.enableVertexAttribArray(a); x.vertexAttribPointer(a, 2, x.FLOAT, false, 0, 0);
-  const u = new Proxy({}, { get: (o, k) => o[k] ??= { l: x.getUniformLocation(p, k) } }), tex = ['foto', 'nevoa', 'masc'].map((k, i) => { const o = x.createTexture(); x.activeTexture(x.TEXTURE0 + i); x.bindTexture(x.TEXTURE_2D, o); for (const [q, v] of [[x.TEXTURE_WRAP_S, x.CLAMP_TO_EDGE], [x.TEXTURE_WRAP_T, x.CLAMP_TO_EDGE], [x.TEXTURE_MIN_FILTER, x.LINEAR], [x.TEXTURE_MAG_FILTER, x.LINEAR]]) x.texParameteri(x.TEXTURE_2D, q, v); x.uniform1i(u[k].l, i); return o; });
+  const u = new Proxy({}, { get: (o, k) => o[k] ??= { l: x.getUniformLocation(p, k) } }), tex = ['foto', 'nevoa'].map((k, i) => { const o = x.createTexture(); x.activeTexture(x.TEXTURE0 + i); x.bindTexture(x.TEXTURE_2D, o); for (const [q, v] of [[x.TEXTURE_WRAP_S, x.CLAMP_TO_EDGE], [x.TEXTURE_WRAP_T, x.CLAMP_TO_EDGE], [x.TEXTURE_MIN_FILTER, x.LINEAR], [x.TEXTURE_MAG_FILTER, x.LINEAR]]) x.texParameteri(x.TEXTURE_2D, q, v); x.uniform1i(u[k].l, i); return o; });
   el.addEventListener('webglcontextlost', e => { e.preventDefault(); g = undefined; });
   g = { el, x, u, tex }; } catch (e) { console.warn('sem placa de vídeo:', e.message); g = null; } return g; }; })();
 export const temPlaca = () => !!GL();
@@ -46,20 +44,20 @@ function carrega(f, w, h, foco) {
   const g = GL(); ajusta(mesa, w, h); encaixa(cm, f.img, f.corte, w, h, foco, f.espelho); if (!g) return;
   ajusta(bruma, 64, 80); cb.imageSmoothingQuality = 'high'; cb.drawImage(mesa, 0, 0, 64, 80); for (const [a, b, d, e] of [[64, 80, 32, 40], [32, 40, 16, 20], [16, 20, 9, 11], [9, 11, 18, 22], [18, 22, 64, 80]]) cb.drawImage(bruma, 0, 0, a, b, 0, 0, d, e);
   const { x } = g, sobe = (i, el) => { x.activeTexture(x.TEXTURE0 + i); x.texImage2D(x.TEXTURE_2D, 0, x.RGBA, x.RGBA, x.UNSIGNED_BYTE, el); };
-  sobe(0, mesa); sobe(1, bruma); if (f.mascara) { const a = Math.min(256, w), b = Math.round(a * h / w); ajusta(folha, a, b); encaixa(cf, f.mascara, f.corte, a, b, foco, f.espelho); sobe(2, folha); }
+  sobe(0, mesa); sobe(1, bruma); if (f.mascara) { const a = Math.min(256, w), b = Math.round(a * h / w); ajusta(folha, a, b); encaixa(cf, f.mascara, f.corte, a, b, foco, f.espelho); }
 }
 const ZERO = [0, 0, 0, 0];
-function banha(c, f, w, h, e, cena, t) {
+function banha(c, f, w, h, e, t) {
   const g = GL(); if (!g) { c.drawImage(mesa, 0, 0, w, h); return; }
   const { x, u, el } = g; if (el.width < w || el.height < h) { el.width = Math.max(el.width, w); el.height = Math.max(el.height, h); }
-  x.viewport(0, 0, w, h); x.uniform1i(u.cena.l, cena); x.uniform1f(u.t.l, t); x.uniform1f(u.prop.l, w / h); x.uniform1f(u.tem.l, f.mascara ? 1 : 0);
+  x.viewport(0, 0, w, h); x.uniform1f(u.t.l, t); x.uniform1f(u.prop.l, w / h);
   for (const [k, p] of [['pb', 0], ['sat', 1], ['con', 0], ['luz', 0], ['temp', 0], ['preto', 0], ['branco', 1], ['grao', 0], ['vinheta', 0], ['brilho', 0], ['flash', 0], ['vaza', 0]]) x.uniform1f(u[k].l, e[k] ?? p);
   for (const k of ['sombra', 'claro']) { const [r, v, b, a] = e[k] ?? ZERO; x.uniform4f(u[k].l, r / 255, v / 255, b / 255, a); }
   x.clearColor(0, 0, 0, 0); x.clear(x.COLOR_BUFFER_BIT); x.drawArrays(x.TRIANGLES, 0, 3); c.drawImage(el, 0, el.height - h, w, h, 0, 0, w, h);
 }
 
 // ---------- peças: papel, tecido, renda e lacre, em imagens ----------
-export const PECAS = {}; export const pecas = Promise.all(['lacre', 'prata', 'ouro', 'renda', 'carta', 'lona', 'veludo', 'jeans', 'branco', 'cortina', 'azul-papel', 'rosa-papel', 'cetim', 'madeira', 'poa', 'xadrez', 'strass-rosa', 'strass-azul', 'strass-rubi'].map(async n => { const i = new Image(); i.src = new URL(`./pecas/${n}.webp`, import.meta.url).href; await i.decode(); PECAS[n] = i; }));
+export const PECAS = {}; export const pecas = Promise.all(['lacre', 'prata', 'ouro', 'renda', 'carta', 'lona', 'veludo', 'jeans', 'branco', 'azul-papel', 'rosa-papel', 'cetim', 'madeira', 'poa', 'xadrez', 'strass-rosa', 'strass-azul', 'strass-rubi'].map(async n => { const i = new Image(); i.src = new URL(`./pecas/${n}.webp`, import.meta.url).href; await i.decode(); PECAS[n] = i; }));
 
 // ---------- XOXO: batom no espelho ----------
 export const suave = (P, passo = 1.1) => { const o = []; for (let i = 0; i < P.length - 1; i++) { const [a, b, d, e] = [P[Math.max(0, i - 1)], P[i], P[i + 1], P[Math.min(P.length - 1, i + 2)]], n = Math.ceil(Math.hypot(d[0] - b[0], d[1] - b[1]) / passo); for (let k = 0; k < n; k++) { const t = k / n, f = j => 0.5 * (2 * b[j] + (d[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * d[j] - e[j]) * t * t + (3 * b[j] - a[j] - 3 * d[j] + e[j]) * t ** 3); o.push([f(0), f(1)]); } } o.push(P.at(-1)); return o; };
@@ -85,9 +83,9 @@ const coracaoBatom = () => uma('cbatom', () => { const [el, c] = tela(300, 340);
 /** O canto do espelho com menos gente. Fica fixo até o efeito ser escolhido de novo. */
 const cantos = new WeakMap();
 function livre(f, t) {
-  const g = cantos.get(f.img); if (g && t >= g.t) { g.t = t; return g.c; } let melhor = [0.8, 0.17];
+  const g = cantos.get(f.img); if (g && t >= g.t && g.m === f.mascara) { g.t = t; return g.c; } let melhor = [0.8, 0.17];
   if (f.mascara && GL()) { const { width: a, height: b } = folha, d = cf.getImageData(0, 0, a, b).data; let menos = 9; for (const [x, y, peso] of [[0.81, 0.165, 1], [0.19, 0.165, 1.02], [0.8, 0.8, 0.45], [0.2, 0.8, 0.46]]) { let s = 0, n = 0; for (let j = (y - 0.15) * b | 0; j < (y + 0.15) * b; j += 4) for (let i = (x - 0.17) * a | 0; i < (x + 0.17) * a; i += 4) { s += d[(j * a + i) * 4]; n++; } const nota = s / n / 255 * peso + (y > 0.5 ? 0.12 : 0); if (nota < menos) { menos = nota; melhor = [x, y]; } } }
-  cantos.set(f.img, { t, c: melhor }); return melhor;
+  cantos.set(f.img, { t, c: melhor, m: f.mascara }); return melhor;
 }
 function batom(c, f, w, h, t, pe) {
   const m = Math.min(w, h), [x, y0] = livre(f, t), y = y0 > 0.5 ? y0 - pe : y0, poe = (el, x, y, z, g, a = 1) => { const k = z / el.width, H = el.height * k; c.save(); c.translate(x, y); c.rotate(g); c.globalAlpha = 0.14 * a; c.drawImage(el, -z / 2 + m * 0.01, -H / 2 + m * 0.01, z, H); c.globalAlpha = 0.94 * a; c.drawImage(el, -z / 2, -H / 2, z, H); c.restore(); }; // a cópia fraca é o reflexo no vidro do espelho
@@ -99,10 +97,9 @@ function batom(c, f, w, h, t, pe) {
 // ---------- LOVE: foto de cabine em preto e branco, colada num cartão ----------
 export const LOVES = { carta: 'Carta', veludo: 'Veludo', renda: 'Renda' };
 const PRETO = { pb: 1, con: 0.62, luz: 0.04, preto: 0.055, branco: 0.95, claro: [246, 243, 234, 0.45], sombra: [30, 27, 20, 0.5], grao: 0.05, brilho: 0.2 };
-/** A foto: preto e branco com brilho de flash, e a cortina da cabine no lugar do fundo. */
+/** A foto: preto e branco com brilho de flash. */
 function cabine(c, f, w, h, t) {
-  if (!f.mascara || !PECAS.cortina || !GL()) banha(c, f, w, h, { ...PRETO, vinheta: 0.4 }, 0, t);
-  else { c.drawImage(PECAS.cortina, 0, 0, w, h); const [s, d] = uma('sombra', () => tela(64, 80)); d.globalCompositeOperation = 'source-over'; d.drawImage(folha, 0, 0, 64, 80); const p = d.getImageData(0, 0, 64, 80); for (let i = 0; i < p.data.length; i += 4) { p.data[i + 3] = p.data[i] * 0.5; p.data[i] = p.data[i + 1] = p.data[i + 2] = 12; } d.putImageData(p, 0, 0); c.imageSmoothingQuality = 'high'; c.drawImage(s, w * 0.022, h * 0.018, w, h); banha(c, f, w, h, PRETO, 3, t); } // a sombra na cortina é a do flash
+  banha(c, f, w, h, { ...PRETO, vinheta: 0.4 }, t);
   const g = c.createRadialGradient(w / 2, h * 0.42, Math.min(w, h) * 0.3, w / 2, h * 0.45, Math.hypot(w, h) * 0.62); g.addColorStop(0, 'rgb(14 11 8/0)'); g.addColorStop(1, 'rgb(14 11 8/.62)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
 }
 export const cobre = (c, img, x, y, w, h) => { const k = Math.min(img.width / w, img.height / h); c.drawImage(img, (img.width - w * k) / 2, (img.height - h * k) / 2, w * k, h * k, x, y, w, h); };
@@ -135,5 +132,5 @@ export function mural(c, fotos, w, h, tipo, t = 6, tira, efeito = 'love') {
 export function compor(c, f, w, h, id, t = 6, { foco = 0.4, pe = 0 } = {}) { // pe = faixa de baixo ocupada pela tirinha
   w = Math.round(w); h = Math.round(h); const e = EFEITOS[id]; carrega(f, w, h, foco);
   if (id === 'love') cabine(c, f, w, h, t);
-  else { banha(c, f, w, h, e, 0, t); if (id === 'xoxo') batom(c, f, w, h, t, pe); if (e.data) { const z = w * 0.052, d = new Date(); c.save(); c.font = `${z}px Visor`; c.textAlign = 'right'; c.fillStyle = '#ff8a3c'; c.shadowColor = '#ff4a00'; c.shadowBlur = z * 0.5; c.fillText(`${String(d.getDate()).padStart(2, '0')} ${d.getMonth() + 1} '${String(d.getFullYear()).slice(2)}`, w * 0.95, h * 0.93); c.restore(); } }
+  else { banha(c, f, w, h, e, t); if (id === 'xoxo') batom(c, f, w, h, t, pe); if (e.data) { const z = w * 0.052, d = new Date(); c.save(); c.font = `${z}px Visor`; c.textAlign = 'right'; c.fillStyle = '#ff8a3c'; c.shadowColor = '#ff4a00'; c.shadowBlur = z * 0.5; c.fillText(`${String(d.getDate()).padStart(2, '0')} ${d.getMonth() + 1} '${String(d.getFullYear()).slice(2)}`, w * 0.95, h * 0.93); c.restore(); } }
 }
