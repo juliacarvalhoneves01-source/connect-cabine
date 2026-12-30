@@ -12,65 +12,55 @@
 </head>
 <body class="fora">
 <div id="entrada"><div class="casa" id="casa"><div id="fachada"></div><button type="button" class="btn" data-traco="caixa" id="entrar" aria-label="Entrar na cabine" hidden>entrar</button></div></div>
-<header inert><button type="button" class="link" id="sair">sair</button><h1 tabindex="-1">Cabine de fotos</h1><i class="olha" data-desenho="olha" aria-hidden="true"></i></header>
+<header inert><button type="button" class="link" id="sair">sair</button><button type="button" class="link" id="volta" hidden>voltar</button><h1 tabindex="-1">Cabine de fotos</h1><i class="olha" data-desenho="olha" aria-hidden="true"></i></header>
 <main inert>
-<section id="camera">
+<section id="camera" aria-label="Câmera">
   <div class="cabine">
     <div class="visor" data-traco="moldura"><canvas id="espelho" width="600" height="750" role="img" aria-label="Espelho da cabine com o efeito escolhido"></canvas><span id="flash" aria-hidden="true"></span><b id="conta" aria-hidden="true"></b><p id="recado" role="status"></p></div>
-    <div class="fita" id="fita" role="group" aria-label="Efeitos da câmera"></div>
+    <button type="button" class="btn" data-traco="caixa" id="troca">efeito</button>
     <div class="mando"><button type="button" class="link" id="virar">virar a câmera</button><button type="button" class="disparo" id="disparo" data-traco="disparo" aria-label="Tirar quatro fotos"></button><ol id="poses" aria-hidden="true"><li data-traco="solta"></li><li data-traco="solta"></li><li data-traco="solta"></li><li data-traco="solta"></li></ol><button type="button" class="btn" data-traco="cheia" id="ver" hidden>escolher</button></div>
     <div class="botoes"><button type="button" class="btn" data-traco="cheia" id="ligar">ligar a câmera</button><button type="button" class="btn" data-traco="caixa" id="minhas">usar fotos minhas</button><input type="file" id="arquivos" accept="image/*" multiple hidden></div>
   </div>
 </section>
 
-<section id="escolha" hidden>
-  <h2>Escolhe as quatro</h2>
+<section id="escolha" aria-label="Escolher as fotos" hidden>
   <div class="contato" id="contato" role="group" aria-label="Fotos tiradas"></div>
   <p id="falta" role="status"></p>
 </section>
 
-<section id="efeitos" hidden>
-  <h2>Efeitos</h2>
+<section id="efeitos" aria-label="Efeitos" hidden>
   <div class="especiais">
-    <figure><button type="button" data-ver="love" data-love="carta" aria-label="Ver Love no espelho"><canvas data-mural="carta" width="600" height="750"></canvas></button><figcaption><b>Love</b></figcaption></figure>
-    <figure><button type="button" data-ver="love" data-love="veludo" aria-label="Ver Love Veludo no espelho"><canvas data-mural="veludo" width="600" height="750"></canvas></button><figcaption><b>Love Veludo</b></figcaption></figure>
-    <figure><button type="button" data-ver="love" data-love="renda" aria-label="Ver Love Renda no espelho"><canvas data-mural="renda" width="600" height="750"></canvas></button><figcaption><b>Love Renda</b></figcaption></figure>
-    <figure><button type="button" data-ver="xoxo" aria-label="Ver XOXO no espelho"><canvas id="batom" width="480" height="600"></canvas></button><figcaption><b>XOXO</b></figcaption></figure>
+    <figure><button type="button" data-ver="love" data-love="carta" aria-label="Love"><canvas data-mural="carta" width="600" height="750"></canvas></button><figcaption><b>Love</b></figcaption></figure>
+    <figure><button type="button" data-ver="love" data-love="veludo" aria-label="Love Veludo"><canvas data-mural="veludo" width="600" height="750"></canvas></button><figcaption><b>Love Veludo</b></figcaption></figure>
+    <figure><button type="button" data-ver="love" data-love="renda" aria-label="Love Renda"><canvas data-mural="renda" width="600" height="750"></canvas></button><figcaption><b>Love Renda</b></figcaption></figure>
+    <figure><button type="button" data-ver="xoxo" aria-label="XOXO"><canvas id="batom" width="480" height="600"></canvas></button><figcaption><b>XOXO</b></figcaption></figure>
   </div>
   <div class="grade" id="grade"></div>
 </section>
 
-<section id="tirinhas" hidden>
-  <h2>Tirinhas</h2>
-  <div class="chips" id="combina" role="group" aria-label="Efeito nas fotos"></div>
+<section id="tirinhas" aria-label="Tirinhas" hidden>
   <div class="varal" id="varal" tabindex="0" role="group" aria-label="Modelos de tirinha"></div>
   <div class="chips" id="cores" role="group" aria-label="Cor da tirinha"></div>
 </section>
 
-<section id="acabamento" hidden>
-  <h2>Acabamento</h2>
-  <div class="tres" id="papeis"></div>
-</section>
-
-<section id="resultado" hidden>
-  <h2>Resultado</h2>
+<section id="resultado" aria-label="Sua tirinha" hidden>
+  <div class="chips" id="papeis" role="group" aria-label="Acabamento do papel"></div>
   <div class="vias" role="img" aria-label="A tirinha em duas cópias"><canvas class="via"></canvas><canvas class="via"></canvas></div>
   <div class="tira"><img id="guardaTira" alt="Tirinha pronta para salvar" hidden><button type="button" class="btn" data-traco="cheia" id="baixar">baixar a tirinha</button><p id="avisaTira" role="status"></p></div>
 </section>
 
-<section id="historia" hidden>
-  <h2>Stories</h2>
+<section id="historia" aria-label="Stories" hidden>
   <div class="leva">
-    <div class="previa"><canvas id="stories" width="540" height="960" role="img" aria-label="Imagem para Stories com o fundo escolhido"></canvas><img id="guarda" alt="Imagem pronta para salvar" hidden></div>
+    <div class="previa"><canvas id="stories" width="540" height="960" role="img" aria-label="Imagem para Stories com o fundo escolhido"></canvas><img id="guarda" alt="Imagem pronta para salvar" hidden><p id="avisa" role="status"></p></div>
     <div class="ajustes">
       <h3>Fundo</h3><div class="fundos" id="fundos" role="group" aria-label="Fundo do Stories"></div>
       <h3>Fotos</h3><div class="chips" id="arruma" role="group" aria-label="Arrumação das fotos"></div>
       <h3>Enfeite</h3><div class="chips" id="enfeites" role="group" aria-label="Enfeite"></div>
-      <button type="button" class="btn" data-traco="cheia" id="salvar">salvar para o Stories</button><p id="avisa" role="status"></p>
     </div>
   </div>
 </section>
 </main>
+<div id="rodape" hidden><button type="button" class="btn" data-traco="cheia" id="segue">seguir</button></div>
 <script type="module" src="./proposta.js"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ desenhar();
 
 const BONECOS = [0, 1, 2, 3].map(boneco), LIMITE = 20, estilo = { efeito: 'love', love: 'carta', modelo: 'classica', cor: 0, fundo: 'carta', arruma: 'soltas', enfeite: 'nada', acabamento: 'fosco' };
 // todas = o que a pessoa tirou ou abriu; vagas = as quatro escolhidas; fotos = as quatro da tirinha, sem buraco. shortcut: 20 fotos por vez, por causa da memória do iPhone.
-let camera = null, traseira = false, posando = false, nFotos = 0, nRosto = 0, inicio = performance.now() - 6000, todas = [], vagas = [null, null, null, null], fotos = [], rosto = BONECOS[0];
+let camera = null, ligada = false, traseira = false, posando = false, nFotos = 0, nRosto = 0, inicio = performance.now() - 6000, todas = [], vagas = [null, null, null, null], fotos = [], rosto = BONECOS[0];
 let some; const recado = (t, fica) => { clearTimeout(some); $('#recado').textContent = t; if (!fica) some = setTimeout(recado, 6000, '', 1); }, agora = () => (performance.now() - inicio) / 1000;
 const daVez = t => camera ? { img: camera, espelho: !traseira } : fotos.length ? fotos[Math.floor(t / 3) % 4] : BONECOS[0];
 
@@ -29,14 +29,14 @@ function anda(q) {
 }
 const guardados = {}, guardado = (nome, chave, faz) => { if (guardados[nome]?.[0] !== chave) guardados[nome] = [chave, faz()]; return guardados[nome][1]; };
 
-function escolhe(id, love = estilo.love) { estilo.efeito = id; estilo.love = love; if (id === 'xoxo' ) inicio = performance.now(); $$('#fita button,#combina button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); papel(); }
+function escolhe(id, love = estilo.love) { estilo.efeito = id; estilo.love = love; if (id === 'xoxo' ) inicio = performance.now(); $$('[data-ver]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ver === id && (b.dataset.love ?? love) === love)); $('#troca').lastChild.textContent = `efeito: ${EFEITOS[id].nome}`; papel(); }
 
 // ---------- câmera ----------
 async function liga() {
   if (!navigator.mediaDevices?.getUserMedia) return recado('Este navegador não abre a câmera aqui. No Safari ou no Chrome ela abre.', 1);
   desliga(); recado('Toque em permitir no aviso do navegador.', 1);
   try {
-    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: traseira ? 'environment' : 'user', width: { ideal: 1280 }, height: { ideal: 960 } } }), v = document.createElement('video'); v.muted = v.playsInline = true; v.srcObject = s; await v.play(); camera = v; $('#ligar').hidden = true; recado('Nada sai do seu aparelho.');
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: traseira ? 'environment' : 'user', width: { ideal: 1280 }, height: { ideal: 960 } } }), v = document.createElement('video'); v.muted = v.playsInline = true; v.srcObject = s; await v.play(); camera = v; ligada = true; $('#ligar').hidden = true; recado('Nada sai do seu aparelho.');
     setTimeout(() => { if (camera === v && !fotos.length) { rosto = clica(); nRosto++; } }, 900);
   } catch (e) { desliga(); recado(e.name === 'NotFoundError' ? 'Não achei uma câmera neste aparelho. Você pode usar fotos suas.' : 'A câmera não foi liberada. Libere nas configurações do navegador, ou use fotos suas.', 1); }
 }
@@ -61,10 +61,10 @@ $('#arquivos').onchange = async e => {
   const l = [...e.target.files].slice(0, LIMITE - todas.length); e.target.value = ''; if (!l.length) return todas.length < LIMITE || recado(CHEIO); posando = true; recado('Abrindo as fotos...', 1);
   const boas = []; for (const a of l) { const url = URL.createObjectURL(a); try { const i = await imagem(url), k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), [img, c] = tela(i.naturalWidth * k, i.naturalHeight * k); c.drawImage(i, 0, 0, img.width, img.height); boas.push({ img, t: 7 + (todas.length + boas.length) * 5.3 }); } catch { /* arquivo que não é foto */ } finally { URL.revokeObjectURL(url); } }
   posando = false; if (!boas.length) return recado('Essas fotos não abriram. Tente em JPG ou PNG.');
-  boas.forEach(guarda); desliga(); recado('Suas fotos entraram.'); mostra();
+  boas.forEach(guarda); desliga(); ligada = false; recado('', 1); mostra(); ir('escolha');
 };
 // ---------- escolher as quatro ----------
-const CHEIO = `Já são ${LIMITE} fotos. Escolha as quatro mais abaixo.`;
+const CHEIO = `Já são ${LIMITE} fotos. Toque em escolher.`;
 function guarda(f) { todas.push(f); const v = vagas.indexOf(null); if (v >= 0) vagas[v] = f; }
 /** Tira a foto da tirinha, põe na primeira vaga ou, com as quatro cheias, troca a última. */
 function marca(f) {
@@ -78,13 +78,30 @@ function mostra(diz = '') {
   todas.forEach((f, i) => { const v = vagas.indexOf(f) + 1; f.botao.setAttribute('aria-pressed', !!v); f.botao.setAttribute('aria-label', `Foto ${i + 1}${v ? `, lugar ${v} na tirinha` : ''}`); f.botao.lastChild.textContent = v || ''; });
   $('#poses').hidden = true;
   $('#falta').textContent = falta ? `Falta${falta > 1 ? 'm' : ''} ${falta}. Sem escolher, a foto se repete.` : diz;
-  $$('main>section,#ver').forEach(s => { s.hidden = false; }); rosto = fotos[0]; nFotos++; nRosto++; papel();
+  $('#ver').hidden = false; rosto = fotos[0]; nFotos++; nRosto++; papel();
 }
-$('#ver').onclick = () => $('#escolha').scrollIntoView();
+$('#ver').onclick = () => ir('escolha');
+
+// ---------- telas: uma etapa por vez, e o voltar do celular também funciona ----------
+const TELAS = { camera: ['Cabine de fotos'], escolha: ['Escolhe as quatro', 'escolher o efeito', 'efeitos'], efeitos: ['Escolhe o efeito', 'escolher a tirinha', 'tirinhas'], tirinhas: ['Escolhe a tirinha', 'ver como ficou', 'resultado'], resultado: ['Sua tirinha', 'fazer um Stories', 'historia'], historia: ['Stories', 'salvar para o Stories'] }, ordem = Object.keys(TELAS);
+let aqui = 'camera';
+function passa(id) {
+  if (!fotos.length && id !== 'efeitos') id = 'camera'; const lado = ordem.indexOf(id) < ordem.indexOf(aqui) ? -28 : 28, [titulo, rotulo] = TELAS[id]; if (id === aqui) return; aqui = id;
+  $$('main>section').forEach(s => { s.hidden = s.id !== id; }); $('h1').textContent = titulo; $('#sair').hidden = id !== 'camera'; $('#volta').hidden = id === 'camera'; $('.olha').style.visibility = id === 'camera' ? '' : 'hidden';
+  $('#rodape').hidden = !rotulo || !fotos.length; $('#segue').lastChild.textContent = rotulo; $('#segue').classList.toggle('claro', id === 'resultado');
+  if (ordem.indexOf(id) >= 3) desliga(); else if (id === 'camera' && ligada && !camera) liga(); // longe da câmera, ela apaga
+  scrollTo({ top: 0, behavior: 'instant' }); $('h1').focus({ preventScroll: true }); if (!calmo) $(`#${id}`).animate({ opacity: [0, 1], transform: [`translateX(${lado}px)`, 'none'] }, { duration: 240, easing: 'ease-out' });
+  $('.vias').classList.toggle('sai', id === 'resultado');
+  requestAnimationFrame(() => $$(`#${id} canvas`).forEach(c => { const g = c.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0000'; g.fillRect(0, 0, 1, 1); g.restore(); })); // o Safari esquece o desenho de quem ficou escondido; um pontinho transparente o traz de volta
+}
+const ir = id => { history.pushState({ tela: id }, ''); passa(id); };
+history.replaceState({ tela: 'camera' }, ''); addEventListener('popstate', e => passa(e.state?.tela ?? 'camera'));
+$('#volta').onclick = () => history.back(); $('#segue').onclick = () => TELAS[aqui][2] ? ir(TELAS[aqui][2]) : salvaStories();
+$('#troca').onclick = () => { if (posando) return; if (camera && !fotos.length) { rosto = clica(); nRosto++; } ir('efeitos'); };
 
 // ---------- papel: tudo que usa as quatro fotos ----------
 const chaves = COLECOES.flatMap(c => c.modelos.map((m, i) => [m, i ? `${c.nome}: ${MODELOS[m].nome}` : c.nome]));
-const pede = o => ({ fotos, efeito: estilo.efeito, ...o }), copia = (alvo, de, y = 0, h = de.height) => { alvo.width = de.width; alvo.height = h; alvo.getContext('2d').drawImage(de, 0, -y); };
+const pede = o => ({ fotos, efeito: estilo.efeito, ...o }), copia = (alvo, de) => { alvo.width = de.width; alvo.height = de.height; alvo.getContext('2d').drawImage(de, 0, 0); };
 const kFotos = () => `${nFotos} ${estilo.efeito}`, kTira = () => `${kFotos()} ${estilo.modelo} ${estilo.cor}`, kHistoria = () => `${kTira()} ${estilo.fundo} ${estilo.arruma} ${estilo.enfeite} ${estilo.efeito === 'xoxo' || estilo.acabamento}`;
 const tirinha = (acabamento = estilo.acabamento) => guardado(`tira ${acabamento}`, kTira(), () => montar(pede({ modelo: estilo.modelo, cor: estilo.cor, acabamento })));
 const historia = () => guardado('historia', kHistoria(), () => ({ ...montarStory({ fotos, efeito: estilo.efeito, tira: tirinha(estilo.efeito === 'xoxo' ? 'fosco' : undefined), papel: estilo.fundo, arruma: estilo.arruma, enfeite: estilo.enfeite }), sobre: montar(pede({ modelo: estilo.modelo, cor: estilo.cor, so: 'sobre' })) })); // o batom em movimento cobriria o acabamento
@@ -103,7 +120,7 @@ async function salva(el, nome, guarda, avisa) {
     else { const a = novo('a', { href: URL.createObjectURL(blob), download: nome }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); } avisa('Pronto.');
   } catch (e) { if (e.code === 'declined' || e.name === 'AbortError') return; if (guarda.src) URL.revokeObjectURL(guarda.src); guarda.src = URL.createObjectURL(blob); guarda.hidden = false; avisa('Segure o dedo na imagem para salvar.'); }
 }
-$('#salvar').onclick = () => salva(historia().base, 'connect-stories.jpg', $('#guarda'), diz);
+const salvaStories = () => salva(historia().base, 'connect-stories.jpg', $('#guarda'), diz);
 $('#baixar').onclick = () => salva(tirinha(), 'connect-tirinha.jpg', $('#guardaTira'), dizTira);
 /** Marca as escolhas. Quem redesenha é a volta de anda(), quando a imagem aparece na tela. */
 function papel() {
@@ -147,18 +164,15 @@ const mini = el => parada(el, () => nRosto, () => compor(el.getContext('2d'), ro
 const miolo = (id, w, h) => { const [el] = tela(w, h); el.setAttribute('aria-hidden', 'true'); el.dataset.id = id; return el; };
 (async () => {
   await Promise.all([fontes, pecas]);
-  const ids = Object.keys(EFEITOS);
-  for (const id of ids) { const el = miolo(id, 128, 160), b = novo('button', { type: 'button', onclick: () => escolhe(id) }, el, EFEITOS[id].nome); b.dataset.id = id; $('#fita').append(b); mini(el);
-    if (!EFEITOS[id].vivo) { const g = miolo(id, 260, 325); mini(g); $('#grade').append(novo('button', { type: 'button', onclick: () => { escolhe(id); $('#camera').scrollIntoView(); } }, g, EFEITOS[id].nome)); } }
-  for (const id of ['original', 'xoxo', 'love', 'pb', 'vintage', 'descartavel']) { const b = novo('button', { type: 'button', onclick: () => escolhe(id) }, EFEITOS[id].nome); b.dataset.id = id; $('#combina').append(b); }
+  for (const id of Object.keys(EFEITOS)) if (!EFEITOS[id].vivo) { const g = miolo(id, 260, 325), b = novo('button', { type: 'button' }, g, EFEITOS[id].nome); b.dataset.ver = id; mini(g); $('#grade').append(b); }
   for (const [m, nome] of chaves) { const b = novo('button', { type: 'button', onclick: () => { estilo.modelo = m; estilo.cor = 0; papel(); } }, miolo(m, 300, 1200), nome); b.dataset.id = m; $('#varal').append(b); parada(b.firstChild, () => `${kFotos()} ${m === estilo.modelo ? estilo.cor : 0}`, el => copia(el, montar(pede({ modelo: m, cor: m === estilo.modelo ? estilo.cor : 0, escala: 0.5 })))); }
-  for (const [a, n] of Object.entries(ACABAMENTOS)) { const b = novo('button', { type: 'button', onclick: () => { estilo.acabamento = a; papel(); } }, miolo(a, 600, 940), n); b.dataset.id = a; $('#papeis').append(b); parada(b.firstChild, kTira, el => copia(el, tirinha(a), 700, 940)); }
+  for (const [a, n] of Object.entries(ACABAMENTOS)) { const b = novo('button', { type: 'button', onclick: () => { estilo.acabamento = a; papel(); } }, n.toLowerCase()); b.dataset.id = a; $('#papeis').append(b); }
   $$('.via').forEach(el => parada(el, () => `${kTira()} ${estilo.acabamento}`, () => copia(el, tirinha()))); parada($('#stories'), kHistoria, el => el.getContext('2d').drawImage(historia().base, 0, 0, 540, 960));
-  $$('[data-mural]').forEach(el => parada(el, () => nFotos, () => mural(el.getContext('2d'), fotos, el.width, el.height, el.dataset.mural, 6, el.dataset.mural === 'renda' && montar({ fotos, efeito: 'love', modelo: 'classica', escala: 0.5 }))));
+  $$('[data-mural]').forEach(el => parada(el, () => nRosto, () => { const f = fotos.length ? fotos : rosto === BONECOS[0] ? BONECOS : [rosto, rosto, rosto, rosto]; mural(el.getContext('2d'), f, el.width, el.height, el.dataset.mural, 6, el.dataset.mural === 'renda' && montar({ fotos: f, efeito: 'love', modelo: 'classica', escala: 0.5 })); }));
   for (const [id, n] of Object.entries(FUNDOS)) { const el = miolo(id, 128, 160); fundo(el.getContext('2d'), id, 128, 160); $('#fundos').append(Object.assign(novo('button', { type: 'button', onclick: () => muda('fundo', id) }, el, n))); $('#fundos').lastChild.dataset.id = id; }
   for (const [k, l, o] of [['arruma', '#arruma', ARRUMA], ['enfeite', '#enfeites', ENFEITES]]) for (const [id, n] of Object.entries(o)) { const b = novo('button', { type: 'button', onclick: () => muda(k, id) }, n); b.dataset.id = id; $(l).append(b); }
   const DOLOVE = { carta: ['carta', 'soltas', 'nada'], veludo: ['veludo', 'soltas', 'estrelas'], renda: ['jeans', 'uma', 'renda'] };
-  $$('[data-ver]').forEach(b => { b.onclick = () => { if (b.dataset.love) [estilo.fundo, estilo.arruma, estilo.enfeite] = DOLOVE[b.dataset.love]; escolhe(b.dataset.ver, b.dataset.love); $('#camera').scrollIntoView(); }; });
+  $$('[data-ver]').forEach(b => { b.onclick = () => { if (b.dataset.love) [estilo.fundo, estilo.arruma, estilo.enfeite] = DOLOVE[b.dataset.love]; escolhe(b.dataset.ver, b.dataset.love); if (!fotos.length) history.back(); }; }); // antes das fotos, escolher já volta para o espelho
   viva($('#batom'), 60, (c, t) => compor(c, rosto, 480, 600, 'xoxo', calmo ? 4.9 : t % 5));
   viva($('#espelho'), 30, (c, t) => { const f = daVez(t); if (estilo.efeito === 'love') mural(c, [f], 600, 750, estilo.love === 'renda' ? 'jeans' : estilo.love, t); else compor(c, f, 600, 750, estilo.efeito, t); }); viva($('#stories'), 80, anima);
   escolhe('love'); requestAnimationFrame(anda); document.body.dataset.pronta = 1;
